@@ -12,6 +12,7 @@ dist/
 
 # Logs and caches
 *.log
+*.tsbuildinfo
 .vite/
 coverage/
 
