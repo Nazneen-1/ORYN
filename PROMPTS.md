@@ -61,3 +61,13 @@ This log records genuine issues, incorrect assumptions, and fixes made during th
 - **What was wrong:** Because `001_init.sql` revokes `EXECUTE` on all booking RPCs from `PUBLIC` and `anon`, PostgreSQL rejected the `anon` client at the privilege layer before entering the function body, returning `permission denied for function list_workshops`.
 - **What was changed:** Preserved the strict `REVOKE ALL ... FROM PUBLIC, anon` database grants and updated the test assertion in `tests/booking.integration.test.ts` to match `/permission denied|authentication/i`. Re-ran `npx vitest run` against live Supabase and verified all 7 integration tests passed.
 - **Commit:** `6427047`
+
+---
+
+## Entry 7 — Silent `service_role` Cleanup Failure & Foreign-Key Delete Ordering
+- **Date:** 2026-12-05
+- **What was asked:** Harden `tests/booking.integration.test.ts` with a `beforeAll` cleanup for orphaned `[TEST] %` workshops and provide SQL to delete leftover test data from Supabase.
+- **What the AI produced:** Initially omitted explicit `GRANT ALL ... TO service_role` in `001_init.sql` (assuming `service_role` inherited table grants automatically) and did not check `{ error }` on `adminClient` deletes in `afterAll`.
+- **What was wrong:** `afterAll` silently failed with `permission denied for table workshops`, leaving `[TEST] %` workshops behind—which in turn blocked `deleteUser` via `workshops.created_by REFERENCES auth.users(id) ON DELETE RESTRICT`. Additionally, `bookings.hold_id` uses `ON DELETE RESTRICT`, so deleting `workshops` before `bookings` fails on foreign keys.
+- **What was changed:** Added explicit `GRANT ALL ON public.workshops/holds/bookings TO service_role;` in `supabase/migrations/001_init.sql`, created `supabase/cleanup_test_data.sql` deleting in FK-safe order (`bookings` -> `holds` -> `workshops` -> test users), and added error-checked `cleanupTestWorkshops` in both `beforeAll` and `afterAll` in `tests/booking.integration.test.ts`.
+- **Commit:** `781ea3f`
