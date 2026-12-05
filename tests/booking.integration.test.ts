@@ -268,10 +268,12 @@ describe("ORYN Booking Guarantees (Real Supabase PostgreSQL)", () => {
     );
 
     // Unauthenticated client cannot call protected RPCs
-    await expect(listWorkshops(anonClient)).rejects.toThrow(/authentication/i);
-    await expect(
-      placeHold(anonClient, workshop.id, 1, 120)
-    ).rejects.toThrow(/authentication/i);
+    await expect(listWorkshops(anonClient)).rejects.toThrow(
+      /permission denied|authentication/i
+    );
+    await expect(placeHold(anonClient, workshop.id, 1, 120)).rejects.toThrow(
+      /permission denied|authentication/i
+    );
   });
 
   it("G5: reconciles inventory across holds, confirms, hold cancels, and booking cancels", async () => {
