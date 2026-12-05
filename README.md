@@ -48,10 +48,15 @@ tests/booking.integration.test.ts  # Real Supabase PostgreSQL concurrency & guar
 
 ## Local Setup
 
-### 1. Prerequisites
+### 1. Prerequisites & Clone
 
 - Node.js 20+
 - A Supabase project (PostgreSQL + Auth enabled)
+
+```bash
+git clone <your-repo-url>
+cd ORYN
+```
 
 ### 2. Apply the Database Migration
 
@@ -100,7 +105,7 @@ npm run build
 Run the real Supabase PostgreSQL integration & concurrency test suite (requires `.env` or `.env.test` with the keys above and `001_init.sql` applied):
 
 ```bash
-npm test
+npx vitest run
 ```
 
 ---
