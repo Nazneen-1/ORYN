@@ -51,3 +51,13 @@ This log records genuine issues, incorrect assumptions, and fixes made during th
 - **What was wrong:** Generating a new UUID on every click breaks client-side retry idempotency: if a request fails mid-flight or the user retries on the same hold, a fresh UUID causes the server to treat the retry as a new attempt rather than an idempotent retry.
 - **What was changed:** Created `src/lib/idempotency.ts` (`getOrCreateConfirmKey(holdId)` and `clearConfirmKey(holdId)` backed by `sessionStorage`) so every confirmation attempt and retry for a given `holdId` sends the exact same `idempotency_key` until confirmation succeeds.
 - **Commit:** `06d5d3f`
+
+---
+
+## Entry 6 — Live Supabase Authorization Rejection Layer for `anon` RPC Calls (G4)
+- **Date:** 2026-12-05
+- **What was asked:** Verify `001_init.sql` against live Supabase PostgreSQL by running the Vitest integration suite (`npx vitest run`).
+- **What the AI produced:** In `tests/booking.integration.test.ts`, the unauthenticated RPC test asserted that calling `listWorkshops(anonClient)` and `placeHold(anonClient, ...)` would fail with `/authentication/i`, assuming PostgreSQL would enter the PL/pgSQL body and hit `IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required'`.
+- **What was wrong:** Because `001_init.sql` revokes `EXECUTE` on all booking RPCs from `PUBLIC` and `anon`, PostgreSQL rejected the `anon` client at the privilege layer before entering the function body, returning `permission denied for function list_workshops`.
+- **What was changed:** Preserved the strict `REVOKE ALL ... FROM PUBLIC, anon` database grants and updated the test assertion in `tests/booking.integration.test.ts` to match `/permission denied|authentication/i`. Re-ran `npx vitest run` against live Supabase and verified all 7 integration tests passed.
+- **Commit:** `6427047`
