@@ -68,7 +68,7 @@ supabase/migrations/001_init.sql
 
 This creates `public.workshops`, `public.holds`, `public.bookings`, enables RLS, revokes direct client mutations, and installs all 7 PostgreSQL RPC functions (`create_workshop`, `list_workshops`, `place_hold`, `confirm_hold`, `cancel_hold`, `cancel_booking`, `get_my_bookings`).
 
-> **Note on Supabase Auth settings:** For immediate login right after sign-up without waiting for an email confirmation link, you can disable **Confirm email** under **Authentication $\rightarrow$ Providers $\rightarrow$ Email** in Supabase. When email confirmation is enabled, ORYN prompts the user to confirm their email before logging in.
+> **Note for Reviewers & Self-Hosters (Supabase Auth):** Disable **Confirm email** under **Authentication $\rightarrow$ Providers $\rightarrow$ Email** in your Supabase Dashboard for instant sign-up testing without an email verification link. When email confirmation is enabled, ORYN displays a confirmation notice prompting the user to check their email before logging in.
 
 ### 3. Configure Environment Variables
 

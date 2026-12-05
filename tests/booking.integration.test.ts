@@ -82,6 +82,36 @@ function assertBooksReconcile(w: WorkshopAvailability): void {
   expect(w.available).toBe(w.capacity - w.active_holds - w.confirmed_bookings);
 }
 
+async function cleanupTestWorkshops(
+  admin: SupabaseClient,
+  workshopIds: string[]
+): Promise<void> {
+  if (workshopIds.length === 0) return;
+  const { error: bookingsError } = await admin
+    .from("bookings")
+    .delete()
+    .in("workshop_id", workshopIds);
+  if (bookingsError) {
+    throw new Error(`Failed to clean test bookings: ${bookingsError.message}`);
+  }
+
+  const { error: holdsError } = await admin
+    .from("holds")
+    .delete()
+    .in("workshop_id", workshopIds);
+  if (holdsError) {
+    throw new Error(`Failed to clean test holds: ${holdsError.message}`);
+  }
+
+  const { error: workshopsError } = await admin
+    .from("workshops")
+    .delete()
+    .in("id", workshopIds);
+  if (workshopsError) {
+    throw new Error(`Failed to clean test workshops: ${workshopsError.message}`);
+  }
+}
+
 describe("ORYN Booking Guarantees (Real Supabase PostgreSQL)", () => {
   let adminClient: SupabaseClient;
   let anonClient: SupabaseClient;
@@ -100,6 +130,23 @@ describe("ORYN Booking Guarantees (Real Supabase PostgreSQL)", () => {
     anonClient = createClient(env.url, env.anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    // Clean up any orphaned [TEST] % workshops left behind by interrupted runs.
+    const { data: orphanedWorkshops, error: orphanError } = await adminClient
+      .from("workshops")
+      .select("id")
+      .like("name", "[TEST] %");
+    if (orphanError) {
+      throw new Error(
+        `Failed to query orphaned test workshops: ${orphanError.message}`
+      );
+    }
+    if (orphanedWorkshops && orphanedWorkshops.length > 0) {
+      await cleanupTestWorkshops(
+        adminClient,
+        orphanedWorkshops.map((w) => w.id)
+      );
+    }
 
     const a = await createAuthenticatedUserClient(
       adminClient,
@@ -121,13 +168,15 @@ describe("ORYN Booking Guarantees (Real Supabase PostgreSQL)", () => {
 
   afterAll(async () => {
     if (!adminClient) return;
-    if (createdWorkshopIds.length > 0) {
-      await adminClient.from("bookings").delete().in("workshop_id", createdWorkshopIds);
-      await adminClient.from("holds").delete().in("workshop_id", createdWorkshopIds);
-      await adminClient.from("workshops").delete().in("id", createdWorkshopIds);
+    await cleanupTestWorkshops(adminClient, createdWorkshopIds);
+    if (userAId) {
+      const { error } = await adminClient.auth.admin.deleteUser(userAId);
+      if (error) throw new Error(`Failed to delete test user A: ${error.message}`);
     }
-    if (userAId) await adminClient.auth.admin.deleteUser(userAId);
-    if (userBId) await adminClient.auth.admin.deleteUser(userBId);
+    if (userBId) {
+      const { error } = await adminClient.auth.admin.deleteUser(userBId);
+      if (error) throw new Error(`Failed to delete test user B: ${error.message}`);
+    }
   });
 
   async function makeWorkshop(name: string, capacity: number) {

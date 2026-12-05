@@ -68,6 +68,10 @@ GRANT SELECT ON public.workshops TO authenticated;
 GRANT SELECT ON public.holds TO authenticated;
 GRANT SELECT ON public.bookings TO authenticated;
 
+GRANT ALL ON public.workshops TO service_role;
+GRANT ALL ON public.holds TO service_role;
+GRANT ALL ON public.bookings TO service_role;
+
 DROP POLICY IF EXISTS workshops_select_authenticated ON public.workshops;
 CREATE POLICY workshops_select_authenticated
   ON public.workshops

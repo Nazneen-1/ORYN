@@ -2,7 +2,10 @@ import { useState, type FormEvent } from "react";
 
 interface AuthViewProps {
   onSignIn: (email: string, password: string) => Promise<unknown>;
-  onSignUp: (email: string, password: string) => Promise<{ session: unknown }>;
+  onSignUp: (
+    email: string,
+    password: string
+  ) => Promise<{ user: unknown; session: unknown }>;
 }
 
 export function AuthView({ onSignIn, onSignUp }: AuthViewProps) {
@@ -30,9 +33,9 @@ export function AuthView({ onSignIn, onSignUp }: AuthViewProps) {
         await onSignIn(trimmedEmail, password);
       } else {
         const result = await onSignUp(trimmedEmail, password);
-        if (!result.session) {
+        if (result.user && !result.session) {
           setNotice(
-            "Account created. Check your email to confirm your address, then log in."
+            "Account created! Check your email inbox to confirm your account, then log in."
           );
           setMode("login");
         }
